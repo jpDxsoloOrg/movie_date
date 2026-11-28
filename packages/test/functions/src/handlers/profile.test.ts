@@ -60,6 +60,7 @@ describe("me", () => {
       displayName: "ann",
       avatarUrl: null,
       plexLinked: false,
+      restaurantMode: false,
     });
     const profile = table.row("USER#sub-ann", "PROFILE");
     const meta = table.row(`ROOM#${String(profile?.roomId)}`, "META");
@@ -71,6 +72,17 @@ describe("me", () => {
     });
     expect(meta?.code).toMatch(/^[A-Z2-9]{6}$/);
     expect(table.row(`CODE#${String(meta?.code)}`, "ROOM")?.roomId).toBe(profile?.roomId);
+  });
+
+  it("reports restaurant mode only where the owner has set it on the row", async () => {
+    await me({}, user("ann"));
+    await me({}, user("ben"));
+    const ann = table.row("USER#sub-ann", "PROFILE");
+    if (!ann) throw new Error("no profile");
+    table.seed({ ...ann, restaurantMode: true });
+
+    expect((await me({}, user("ann"))).restaurantMode).toBe(true);
+    expect((await me({}, user("ben"))).restaurantMode).toBe(false);
   });
 
   it("returns the same profile afterwards", async () => {

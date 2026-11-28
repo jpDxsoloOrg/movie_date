@@ -4,17 +4,17 @@ import { useFocusTrap } from "../hooks/useFocusTrap";
 import { useLogOut } from "../hooks/useLogOut";
 import { useInstallApp } from "../install/useInstallApp";
 import { useMode } from "../mode/ModeProvider";
+import { useRestaurantMode } from "../mode/useRestaurantMode";
 import { Icon } from "./Icon";
 import {
   APP_VERSION,
-  NAV_GOING_STEADY,
   NAV_HISTORY,
   NAV_MEMBERS,
   NAV_PROFILE,
   NAV_SETTINGS,
   NAV_TUTORIAL,
   TMDB_ATTRIBUTION,
-  navHome,
+  modeNavItems,
   type NavItem,
 } from "./navigation";
 import { Wordmark } from "./Wordmark";
@@ -29,7 +29,8 @@ export interface DrawerProps {
 }
 
 export function Drawer({ open, onClose }: DrawerProps): JSX.Element | null {
-  const { mode } = useMode();
+  const { appMode } = useMode();
+  const restaurantMode = useRestaurantMode();
   const logOut = useLogOut();
   const trap = useFocusTrap<HTMLDivElement>(open, onClose);
   const installApp = useInstallApp();
@@ -78,7 +79,7 @@ export function Drawer({ open, onClose }: DrawerProps): JSX.Element | null {
               </button>
             </li>
             <li className="md-drawer__divider" aria-hidden="true" />
-            {[navHome(mode), NAV_GOING_STEADY, ...ROOM_LINKS].map(renderLink)}
+            {[...modeNavItems(appMode, restaurantMode), ...ROOM_LINKS].map(renderLink)}
             <li className="md-drawer__divider" aria-hidden="true" />
             {SECONDARY_LINKS.map(renderLink)}
             {!installApp.installed && (

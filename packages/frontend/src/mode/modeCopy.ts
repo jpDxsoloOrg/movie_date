@@ -1,5 +1,5 @@
 /**
- * Every word that differs between Movies and Going Steady, so components never name
+ * Every word that differs between the modes, so components never name
  * what's being swiped. Read it through `useMode().copy`, or `MODE_COPY[mediaType]` for a
  * row that carries its own mode. Words that are the same in both modes stay in the
  * component.
@@ -7,10 +7,10 @@
  * Paths live in modeRoutes.ts, the current mode in ModeProvider.tsx.
  */
 import type { IconName } from "../components/Icon";
-import type { MediaType } from "../services/api";
+import type { AppMode } from "./appMode";
 
 export interface ModeCopy {
-  /** The Movies | Shows switch on Home, and History's toggle. */
+  /** The mode switch on Home, and History's toggle. */
   switchLabel: string;
   /** The app bar, and the page's h1 where a route has no title of its own. */
   appTitle: string;
@@ -57,7 +57,7 @@ export interface TutorialCopy {
   searchFields: string;
 }
 
-export const MODE_COPY: Record<MediaType, ModeCopy> = {
+export const MODE_COPY: Record<AppMode, ModeCopy> = {
   MOVIE: {
     switchLabel: "Movies",
     appTitle: "Movie Date",
@@ -124,6 +124,40 @@ export const MODE_COPY: Record<MediaType, ModeCopy> = {
     previewEyebrow: "Your next show",
     tutorial: {
       searchFields: "genre, actor, streaming service, status, commitment level and first air date",
+    },
+  },
+  PLACE: {
+    switchLabel: "Restaurants",
+    appTitle: "Love at First Bite",
+    icon: "restaurant",
+    noun: { one: "restaurant", other: "restaurants" },
+    deckLabel: "Restaurant deck",
+    loading: "Loading restaurants",
+    likeOverlay: "Eat Here",
+    passOverlay: "Not Tonight",
+    likeAction: "Eat Here",
+    passAction: "Not Tonight",
+    likedLabel: "Eat Here",
+    passedLabel: "Not Tonight",
+    endTitle: "No more restaurants",
+    endMessage: "You've seen every place that fits your filters. Widen the radius or the filters to keep swiping.",
+    pausedTitle: "Nothing yet",
+    pausedMessage: "We couldn't find a restaurant for you nearby. Widen the radius or the filters.",
+    emptyPanel: "Details for the top card show up here while you swipe.",
+    undoRefused: "That restaurant already matched, so it can't be undone.",
+    matchHeadline: "Table for You",
+    matchTagline: "Dinner Is Decided!",
+    matchBanner: "Your room matched on a restaurant.",
+    backToStart: "Keep Looking",
+    noMatchesMessage: "When everyone wants to eat at the same place, it'll show up here.",
+    noSwipesMessage: "Restaurants you swipe on in this room will show up here.",
+    detailsFallback: "Restaurant details",
+    dateTitle: "Opening Hours",
+    dateProblem: "Check the opening hours",
+    inviteText: "Pick a place to eat with me on Love at First Bite",
+    previewEyebrow: "Tonight’s table",
+    tutorial: {
+      searchFields: "distance, food type, price and rating",
     },
   },
 };

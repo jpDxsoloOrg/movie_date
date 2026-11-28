@@ -148,7 +148,7 @@ function shell(children: ReactNode): JSX.Element {
 
 function roomValue(overrides: Partial<RoomContextValue> = {}): RoomContextValue {
   return {
-    me: { id: "me", email: "me@test.dev", displayName: "Me", avatarUrl: null, plexLinked: false },
+    me: { id: "me", email: "me@test.dev", displayName: "Me", avatarUrl: null, plexLinked: false, restaurantMode: false },
     room: makeRoom(),
     realtimeStatus: "live",
     deckVersion: 0,
@@ -926,7 +926,7 @@ describe("Home room code and invite", () => {
 });
 
 describe("Home on Plex", () => {
-  const linked = { me: { id: "me", email: "me@test.dev", displayName: "Me", avatarUrl: null, plexLinked: true } };
+  const linked = { me: { id: "me", email: "me@test.dev", displayName: "Me", avatarUrl: null, plexLinked: true, restaurantMode: false } };
 
   beforeEach(() => {
     mocks.deck.mockResolvedValue(makePage([1, 2]));
@@ -1210,7 +1210,7 @@ describe("Home from 1024px", () => {
 
   it("requests on Plex from the panel, with the same confirm step", async () => {
     mocks.requestOnPlex.mockResolvedValue({ availability: "REQUESTED", canRequest: false });
-    renderHome({ me: { id: "me", email: "me@test.dev", displayName: "Me", avatarUrl: null, plexLinked: true } });
+    renderHome({ me: { id: "me", email: "me@test.dev", displayName: "Me", avatarUrl: null, plexLinked: true, restaurantMode: false } });
     const panel = await panelFor("Movie 1");
     await userEvent.click(await panel.findByRole("button", { name: "Request on Plex" }));
     expect(mocks.requestOnPlex).not.toHaveBeenCalled();

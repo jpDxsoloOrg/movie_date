@@ -1,0 +1,22 @@
+.restaurant-home {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-4);
+  width: 100%;
+  max-width: var(--column-width);
+  height: 100%;
+  min-height: 0;
+  margin: 0 auto;
+  padding: var(--space-2) calc(var(--safe-right) + var(--space-4)) var(--space-3) calc(var(--safe-left) + var(--space-4));
+}
+
+.restaurant-home__mode {
+  flex: none;
+  align-self: center;
+}
+
+/* The on-gradient state brings its own scrim. */
+.restaurant-home__body {
+  align-self: center;
+  max-width: 28rem;
+}

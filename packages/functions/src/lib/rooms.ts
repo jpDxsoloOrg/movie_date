@@ -37,6 +37,11 @@ export interface ProfileItem extends Item {
   /** Set together by confirmPlexLink: the Plex Request account this user proved they own. */
   plexUserId?: string;
   plexEmail?: string;
+  /**
+   * The restaurant mode flag. Nothing in the app writes it: the owner sets it on the row
+   * for chosen accounts while the mode is being built, and every Places call checks it.
+   */
+  restaurantMode?: boolean;
 }
 
 export interface RoomMetaItem extends Item {
@@ -134,6 +139,7 @@ export function toProfile(item: ProfileItem, userId: string): Profile {
     displayName: item.displayName,
     avatarUrl: avatarUrl(item.avatarKey),
     plexLinked: Boolean(item.plexUserId),
+    restaurantMode: item.restaurantMode === true,
   };
 }
 

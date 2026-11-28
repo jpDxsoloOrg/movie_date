@@ -7,7 +7,7 @@ import { Icon } from "./Icon";
 import "./BottomNav.css";
 
 export function BottomNav(): JSX.Element {
-  const { mode } = useMode();
+  const { appMode: mode } = useMode();
   const [joinOpen, setJoinOpen] = useState(false);
 
   return (

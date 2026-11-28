@@ -66,6 +66,8 @@ type Profile {
   displayName: String!
   avatarUrl: String
   plexLinked: Boolean!
+  "Restaurant mode is switched on for this account. Off unless the owner sets it on the profile row."
+  restaurantMode: Boolean!
 }
 
 "What other room members may see. Never includes an email."

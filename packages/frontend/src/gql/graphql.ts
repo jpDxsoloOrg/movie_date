@@ -320,6 +320,8 @@ export type Profile = {
   email: Scalars['String']['output'];
   id: Scalars['ID']['output'];
   plexLinked: Scalars['Boolean']['output'];
+  /** Restaurant mode is switched on for this account. Off unless the owner sets it on the profile row. */
+  restaurantMode: Scalars['Boolean']['output'];
 };
 
 export type Query = {
@@ -539,7 +541,7 @@ export type WatchOption = {
   type: Scalars['String']['output'];
 };
 
-export type ProfileFieldsFragment = { id: string, email: string, displayName: string, avatarUrl?: string | null, plexLinked: boolean };
+export type ProfileFieldsFragment = { id: string, email: string, displayName: string, avatarUrl?: string | null, plexLinked: boolean, restaurantMode: boolean };
 
 export type PlexStatusFieldsFragment = { availability: PlexAvailability, canRequest: boolean, missingSeasons?: Array<number> | null, seasonCount?: number | null };
 
@@ -562,7 +564,7 @@ export type HistoryEntryFieldsFragment = { direction: SwipeDirection, round: num
 export type MeQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type MeQuery = { me: { id: string, email: string, displayName: string, avatarUrl?: string | null, plexLinked: boolean } };
+export type MeQuery = { me: { id: string, email: string, displayName: string, avatarUrl?: string | null, plexLinked: boolean, restaurantMode: boolean } };
 
 export type MyRoomQueryVariables = Exact<{ [key: string]: never; }>;
 
@@ -725,7 +727,7 @@ export type UpdateProfileMutationVariables = Exact<{
 }>;
 
 
-export type UpdateProfileMutation = { updateProfile: { id: string, email: string, displayName: string, avatarUrl?: string | null, plexLinked: boolean } };
+export type UpdateProfileMutation = { updateProfile: { id: string, email: string, displayName: string, avatarUrl?: string | null, plexLinked: boolean, restaurantMode: boolean } };
 
 export type CreateAvatarUploadMutationVariables = Exact<{
   contentType: Scalars['String']['input'];
@@ -744,12 +746,12 @@ export type ConfirmPlexLinkMutationVariables = Exact<{
 }>;
 
 
-export type ConfirmPlexLinkMutation = { confirmPlexLink: { id: string, email: string, displayName: string, avatarUrl?: string | null, plexLinked: boolean } };
+export type ConfirmPlexLinkMutation = { confirmPlexLink: { id: string, email: string, displayName: string, avatarUrl?: string | null, plexLinked: boolean, restaurantMode: boolean } };
 
 export type UnlinkPlexMutationVariables = Exact<{ [key: string]: never; }>;
 
 
-export type UnlinkPlexMutation = { unlinkPlex: { id: string, email: string, displayName: string, avatarUrl?: string | null, plexLinked: boolean } };
+export type UnlinkPlexMutation = { unlinkPlex: { id: string, email: string, displayName: string, avatarUrl?: string | null, plexLinked: boolean, restaurantMode: boolean } };
 
 export type RequestOnPlexMutationVariables = Exact<{
   movieId: Scalars['Int']['input'];
@@ -815,6 +817,7 @@ export const ProfileFieldsFragmentDoc = new TypedDocumentString(`
   displayName
   avatarUrl
   plexLinked
+  restaurantMode
 }
     `, {"fragmentName":"ProfileFields"}) as unknown as TypedDocumentString<ProfileFieldsFragment, unknown>;
 export const PlexStatusFieldsFragmentDoc = new TypedDocumentString(`
@@ -1030,6 +1033,7 @@ export const MeDocument = new TypedDocumentString(`
   displayName
   avatarUrl
   plexLinked
+  restaurantMode
 }`) as unknown as TypedDocumentString<MeQuery, MeQueryVariables>;
 export const MyRoomDocument = new TypedDocumentString(`
     query MyRoom {
@@ -1685,6 +1689,7 @@ export const UpdateProfileDocument = new TypedDocumentString(`
   displayName
   avatarUrl
   plexLinked
+  restaurantMode
 }`) as unknown as TypedDocumentString<UpdateProfileMutation, UpdateProfileMutationVariables>;
 export const CreateAvatarUploadDocument = new TypedDocumentString(`
     mutation CreateAvatarUpload($contentType: String!) {
@@ -1714,6 +1719,7 @@ export const ConfirmPlexLinkDocument = new TypedDocumentString(`
   displayName
   avatarUrl
   plexLinked
+  restaurantMode
 }`) as unknown as TypedDocumentString<ConfirmPlexLinkMutation, ConfirmPlexLinkMutationVariables>;
 export const UnlinkPlexDocument = new TypedDocumentString(`
     mutation UnlinkPlex {
@@ -1727,6 +1733,7 @@ export const UnlinkPlexDocument = new TypedDocumentString(`
   displayName
   avatarUrl
   plexLinked
+  restaurantMode
 }`) as unknown as TypedDocumentString<UnlinkPlexMutation, UnlinkPlexMutationVariables>;
 export const RequestOnPlexDocument = new TypedDocumentString(`
     mutation RequestOnPlex($movieId: Int!, $mediaType: MediaType, $seasons: [Int!]) {

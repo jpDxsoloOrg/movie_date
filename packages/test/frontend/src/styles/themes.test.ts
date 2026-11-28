@@ -24,7 +24,11 @@ function themeBlock(selector: string): Map<string, string> {
   return variablesIn(THEME_CSS.slice(start, THEME_CSS.indexOf("}", start)));
 }
 
-const THEMES = { movies: themeBlock('[data-theme="movies"]'), shows: themeBlock('[data-theme="shows"]') };
+const THEMES = {
+  movies: themeBlock('[data-theme="movies"]'),
+  shows: themeBlock('[data-theme="shows"]'),
+  places: themeBlock('[data-theme="places"]'),
+};
 const SHARED = variablesIn(TOKENS_CSS);
 
 function parseColour(value: string | undefined): Rgba {
@@ -66,6 +70,7 @@ const AA_LARGE = 3;
 describe("theme contract", () => {
   it("has every theme define the same variables, so a swap leaves nothing behind", () => {
     expect([...THEMES.shows.keys()].sort()).toEqual([...THEMES.movies.keys()].sort());
+    expect([...THEMES.places.keys()].sort()).toEqual([...THEMES.movies.keys()].sort());
   });
 
   it("names only --theme-* variables", () => {
@@ -80,7 +85,8 @@ describe("theme contract", () => {
   it("keeps mode colours in themes.css", () => {
     const source = resolve(__dirname, "../../../../frontend/src");
     const modeColours = new Set(
-      [...THEMES.movies.values(), ...THEMES.shows.values()]
+      Object.values(THEMES)
+        .flatMap((theme) => [...theme.values()])
         .map((value) => value.toLowerCase())
         .filter((value) => value.startsWith("#") && value !== "#000000"),
     );
