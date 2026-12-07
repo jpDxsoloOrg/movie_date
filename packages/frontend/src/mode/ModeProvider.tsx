@@ -1,19 +1,23 @@
 import { createContext, useContext, useEffect, useLayoutEffect, useMemo, useRef, type ReactNode } from "react";
 import { Navigate, useLocation } from "react-router-dom";
 import type { MediaType } from "../services/api";
+import { isAppMode, MODE_THEME, titleMode, type AppMode } from "./appMode";
 import { MODE_COPY, type ModeCopy } from "./modeCopy";
-import { modeOfPath, MOVIES_HOME, SHOWS_HOME, wantsMovies } from "./modeRoutes";
+import { homePath, modeOfPath, MOVIES_HOME, wantsMovies } from "./modeRoutes";
 
 const STORAGE_KEY = "movieDateMode";
 const THEME_COLOR_VARIABLE = "--theme-status-bar";
 
 export interface ModeContextValue {
+  /** The title mode, for anything about movies or shows. Movies while in Restaurants. */
   mode: MediaType;
+  /** The mode the person is in, for routes, theme, copy and the switch. */
+  appMode: AppMode;
   copy: ModeCopy;
 }
 
-export function modeValue(mode: MediaType): ModeContextValue {
-  return { mode, copy: MODE_COPY[mode] };
+export function modeValue(appMode: AppMode): ModeContextValue {
+  return { mode: titleMode(appMode), appMode, copy: MODE_COPY[appMode] };
 }
 
 /** Movies by default, so a screen rendered on its own behaves as it always has. */
@@ -23,15 +27,16 @@ export function useMode(): ModeContextValue {
   return useContext(ModeContext);
 }
 
-function rememberedMode(): MediaType {
+function rememberedMode(): AppMode {
   try {
-    return localStorage.getItem(STORAGE_KEY) === "TV" ? "TV" : "MOVIE";
+    const stored = localStorage.getItem(STORAGE_KEY);
+    return isAppMode(stored) ? stored : "MOVIE";
   } catch {
     return "MOVIE";
   }
 }
 
-function rememberMode(mode: MediaType): void {
+function rememberMode(mode: AppMode): void {
   try {
     localStorage.setItem(STORAGE_KEY, mode);
   } catch {
@@ -43,9 +48,9 @@ function rememberMode(mode: MediaType): void {
  * The browser chrome can't read a CSS variable, so the theme's value is copied across.
  * public/mode-boot.js does the same before this bundle has loaded.
  */
-function applyTheme(mode: MediaType): void {
+function applyTheme(mode: AppMode): void {
   const root = document.documentElement;
-  root.dataset.theme = mode === "TV" ? "shows" : "movies";
+  root.dataset.theme = MODE_THEME[mode];
   document.title = MODE_COPY[mode].appTitle;
   const colour = getComputedStyle(root).getPropertyValue(THEME_COLOR_VARIABLE).trim();
   if (colour) document.querySelector('meta[name="theme-color"]')?.setAttribute("content", colour);
@@ -58,12 +63,12 @@ function applyTheme(mode: MediaType): void {
  */
 export function ModeProvider({ children }: { children: ReactNode }): JSX.Element {
   const { pathname, state } = useLocation();
-  const remembered = useRef<MediaType | null>(null);
+  const remembered = useRef<AppMode | null>(null);
   remembered.current ??= rememberedMode();
 
   // HomeRoute is about to redirect, so this isn't a move to Movies.
-  const headingHome = pathname === MOVIES_HOME && remembered.current === "TV" && !wantsMovies(state);
-  const mode = headingHome ? "TV" : (modeOfPath(pathname) ?? remembered.current);
+  const headingHome = pathname === MOVIES_HOME && remembered.current !== "MOVIE" && !wantsMovies(state);
+  const mode = headingHome ? remembered.current : (modeOfPath(pathname) ?? remembered.current);
   remembered.current = mode;
 
   useEffect(() => rememberMode(mode), [mode]);
@@ -78,6 +83,6 @@ export function ModeProvider({ children }: { children: ReactNode }): JSX.Element
 
 /** Sits on "/": the installed app opens there, and it should open where the person left off. */
 export function HomeRoute({ children }: { children: ReactNode }): JSX.Element {
-  const { mode } = useMode();
-  return mode === "TV" ? <Navigate to={SHOWS_HOME} replace /> : <>{children}</>;
+  const { appMode } = useMode();
+  return appMode === "MOVIE" ? <>{children}</> : <Navigate to={homePath(appMode)} replace />;
 }

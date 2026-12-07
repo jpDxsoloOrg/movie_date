@@ -1,5 +1,5 @@
 import { Navigate, Route, Routes } from "react-router-dom";
-import { PublicOnly, RequireAuth, TutorialGate } from "./components/Guards";
+import { PublicOnly, RequireAuth, RestaurantGate, TutorialGate } from "./components/Guards";
 import { PageLayout } from "./components/PageLayout";
 import { HomeRoute } from "./mode/ModeProvider";
 import ActorSearch from "./screens/ActorSearch";
@@ -14,6 +14,7 @@ import MatchFound from "./screens/MatchFound";
 import Members from "./screens/Members";
 import Profile from "./screens/Profile";
 import Register from "./screens/Register";
+import RestaurantHome from "./screens/RestaurantHome";
 import Settings from "./screens/Settings";
 import TourStart from "./screens/TourStart";
 import Tutorial from "./screens/Tutorial";
@@ -41,6 +42,10 @@ export function AppRoutes(): JSX.Element {
               }
             />
             <Route path="/shows" element={<Home />} />
+            <Route element={<RestaurantGate />}>
+              {/* Only the home so far: filters and matches come with the deck. */}
+              <Route path="/eat/*" element={<RestaurantHome />} />
+            </Route>
           </Route>
           <Route element={<PageLayout bottomNav />}>
             <Route path="/filters" element={<Filters />} />

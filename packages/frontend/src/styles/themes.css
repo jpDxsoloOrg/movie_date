@@ -69,3 +69,32 @@
   --theme-skeleton: #1e2338;
   --theme-skeleton-shine: #323a58;
 }
+
+/* Restaurants; see docs/RESTAURANT_MODE_PLAN.md. Basil green to saffron. */
+[data-theme="places"] {
+  --theme-gradient-start: #2f6b3a;
+  --theme-gradient-end: #e8a33d;
+  --theme-status-bar: #2f6b3a;
+
+  --theme-brand-start: #e8a33d;
+  --theme-brand-end: #f6d27a;
+  --theme-on-brand: #1d1405;
+
+  --theme-accent: #6cc36a;
+  --theme-on-accent: #0c1a0b;
+  --theme-accent-text: #9be08f;
+  --theme-accent-soft: rgb(108 195 106 / 16%);
+  --theme-glow: rgb(232 163 61 / 20%);
+
+  --theme-page: #0d130c;
+  --theme-surface: #161e14;
+  --theme-surface-muted: #1e281b;
+  --theme-surface-raised: #283424;
+  --theme-border: #435440;
+  --theme-border-control: #7f9278;
+  --theme-text: #eef5e8;
+  --theme-text-muted: #b5c4ad;
+  --theme-scrim: rgb(8 16 6 / 62%);
+  --theme-skeleton: #1f291c;
+  --theme-skeleton-shine: #34432f;
+}

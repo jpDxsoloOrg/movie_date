@@ -31,6 +31,7 @@ export interface Profile {
   displayName: string;
   avatarUrl: string | null;
   plexLinked: boolean;
+  restaurantMode: boolean;
 }
 
 export interface Member {

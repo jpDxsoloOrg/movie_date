@@ -3,7 +3,9 @@ import userEvent from "@testing-library/user-event";
 import { MemoryRouter, Route, Routes, useLocation, useNavigationType } from "react-router-dom";
 import { beforeEach, describe, expect, it } from "vitest";
 import { ModeSwitch } from "@movie-date/frontend/components/ModeSwitch";
+import { RoomContext } from "@movie-date/frontend/context/RoomProvider";
 import { ModeProvider } from "@movie-date/frontend/mode/ModeProvider";
+import { fakeRoomContext, makeProfile } from "../support/roomHarness";
 
 function Screen(): JSX.Element {
   const { pathname } = useLocation();
@@ -16,13 +18,15 @@ function Screen(): JSX.Element {
   );
 }
 
-function renderAt(path: string) {
+function renderAt(path: string, restaurantMode = false) {
   return render(
     <MemoryRouter initialEntries={[path]} future={{ v7_startTransition: false, v7_relativeSplatPath: true }}>
       <ModeProvider>
-        <Routes>
-          <Route path="*" element={<Screen />} />
-        </Routes>
+        <RoomContext.Provider value={fakeRoomContext({ me: makeProfile({ restaurantMode }) })}>
+          <Routes>
+            <Route path="*" element={<Screen />} />
+          </Routes>
+        </RoomContext.Provider>
       </ModeProvider>
     </MemoryRouter>,
   );
@@ -37,6 +41,24 @@ describe("ModeSwitch", () => {
     renderAt("/shows");
     expect(radio("Shows")).toBeChecked();
     expect(radio("Movies")).not.toBeChecked();
+  });
+
+  it("offers Restaurants only to an account that has them", () => {
+    renderAt("/");
+    expect(screen.queryByRole("radio", { name: "Restaurants" })).not.toBeInTheDocument();
+  });
+
+  it("goes to Restaurants and back for an account that has them", async () => {
+    renderAt("/", true);
+    const user = userEvent.setup();
+    expect(screen.getByRole("radiogroup", { name: "Movies, shows or restaurants" })).toBeInTheDocument();
+
+    await user.click(radio("Restaurants"));
+    expect(screen.getByTestId("path")).toHaveTextContent("/eat");
+    expect(radio("Restaurants")).toBeChecked();
+
+    await user.click(radio("Movies"));
+    expect(screen.getByTestId("path")).toHaveTextContent(/^\/$/);
   });
 
   it("is named for what it picks between", () => {

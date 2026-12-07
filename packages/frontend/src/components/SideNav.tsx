@@ -3,19 +3,19 @@ import { Link, NavLink } from "react-router-dom";
 import { useLogOut } from "../hooks/useLogOut";
 import { useInstallApp } from "../install/useInstallApp";
 import { useMode } from "../mode/ModeProvider";
-import { SHOWS_HOME } from "../mode/modeRoutes";
+import { PLACES_HOME, SHOWS_HOME } from "../mode/modeRoutes";
+import { useRestaurantMode } from "../mode/useRestaurantMode";
 import { Icon, type IconName } from "./Icon";
 import JoinRoomDialog from "./JoinRoomDialog";
 import {
   APP_VERSION,
-  NAV_GOING_STEADY,
   NAV_HISTORY,
   NAV_MEMBERS,
   NAV_PROFILE,
   NAV_SETTINGS,
   NAV_TUTORIAL,
   TMDB_ATTRIBUTION,
-  navHome,
+  modeNavItems,
   navSearch,
   type NavItem,
 } from "./navigation";
@@ -64,7 +64,8 @@ function SideNavButton({
 
 /** The persistent navigation from 640px up. Under it, AppBar, Drawer and BottomNav do this job. */
 export function SideNav({ rail, onOpenMenu }: SideNavProps): JSX.Element {
-  const { mode, copy } = useMode();
+  const { appMode, copy } = useMode();
+  const restaurantMode = useRestaurantMode();
   const logOut = useLogOut();
   const [joinOpen, setJoinOpen] = useState(false);
   const installApp = useInstallApp();
@@ -74,7 +75,7 @@ export function SideNav({ rail, onOpenMenu }: SideNavProps): JSX.Element {
       <NavLink
         to={to}
         state={state}
-        end={to === "/" || to === SHOWS_HOME}
+        end={to === "/" || to === SHOWS_HOME || to === PLACES_HOME}
         className="md-side-nav__item"
         aria-label={rail && railLabel ? label : undefined}
         data-tour={tour}
@@ -93,7 +94,7 @@ export function SideNav({ rail, onOpenMenu }: SideNavProps): JSX.Element {
         </Link>
         <div className="md-side-nav__scroll">
           <ul className="md-side-nav__list">
-            {[navHome(mode), NAV_GOING_STEADY, navSearch(mode)].map(renderLink)}
+            {[...modeNavItems(appMode, restaurantMode), navSearch(appMode)].map(renderLink)}
             <SideNavButton icon="door" label="Join Room" railLabel="Join" rail={rail} onClick={() => setJoinOpen(true)} tour="nav-join" />
           </ul>
           <ul className="md-side-nav__list">{ROOM_LINKS.map(renderLink)}</ul>

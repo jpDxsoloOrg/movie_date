@@ -164,6 +164,7 @@ export const ProfileFields = graphql(`
     displayName
     avatarUrl
     plexLinked
+    restaurantMode
   }
 `);
 

@@ -21,11 +21,12 @@ const STORAGE_KEY = "movieDateMode";
 let navigateTo: ReturnType<typeof useNavigate>;
 
 function Probe(): JSX.Element {
-  const { mode, copy } = useMode();
+  const { mode, appMode, copy } = useMode();
   navigateTo = useNavigate();
   return (
     <>
       <div data-testid="mode">{mode}</div>
+      <div data-testid="app-mode">{appMode}</div>
       <div data-testid="title">{copy.appTitle}</div>
       <div data-testid="path">{useLocation().pathname}</div>
     </>
@@ -56,6 +57,7 @@ function renderAt(path: string, state?: unknown) {
 }
 
 const mode = () => screen.getByTestId("mode").textContent;
+const appMode = () => screen.getByTestId("app-mode").textContent;
 const path = () => screen.getByTestId("path").textContent;
 const theme = () => document.documentElement.dataset.theme;
 
@@ -79,6 +81,23 @@ describe("which mode someone is in", () => {
   ])("%s is %s", (route, expected) => {
     renderAt(route);
     expect(mode()).toBe(expected);
+  });
+
+  it.each(["/eat", "/eat/filters"])("%s is Restaurants, with Movies as its title mode", (route) => {
+    renderAt(route);
+    expect(appMode()).toBe("PLACE");
+    expect(mode()).toBe("MOVIE");
+    expect(theme()).toBe("places");
+    expect(screen.getByTestId("title")).toHaveTextContent("Love at First Bite");
+  });
+
+  it("keeps Restaurants through a shared screen", () => {
+    renderAt("/eat");
+
+    act(() => navigateTo("/history"));
+
+    expect(appMode()).toBe("PLACE");
+    expect(localStorage.getItem(STORAGE_KEY)).toBe("PLACE");
   });
 
   it("starts in Movies on a shared screen with nothing remembered", () => {
@@ -156,6 +175,14 @@ describe("opening at the root", () => {
 
     expect(path()).toBe("/shows");
     expect(localStorage.getItem(STORAGE_KEY)).toBe("TV");
+  });
+
+  it("returns someone to Restaurants", () => {
+    localStorage.setItem(STORAGE_KEY, "PLACE");
+    renderAt("/");
+
+    expect(path()).toBe("/eat");
+    expect(appMode()).toBe("PLACE");
   });
 
   it("keeps a plain go-home in Going Steady", () => {
@@ -267,6 +294,14 @@ describe("paths", () => {
     expect(matchPath("TV", "s1")).toBe("/shows/match/s1");
   });
 
+  it("puts Restaurants under /eat", () => {
+    expect(homePath("PLACE")).toBe("/eat");
+    expect(filtersPath("PLACE")).toBe("/eat/filters");
+    expect(modeOfPath("/eat")).toBe("PLACE");
+    expect(modeOfPath("/eat/match/p1")).toBe("PLACE");
+    expect(modeOfPath("/eaten")).toBeNull();
+  });
+
   it.each(["/history", "/members", "/profile", "/settings", "/tutorial", "/join/ABC234", "/showstopper", "/filtersx"])(
     "treats %s as shared",
     (route) => {
@@ -313,6 +348,11 @@ describe("copy", () => {
   it("never lets a show string name a movie", () => {
     expect(JSON.stringify(MODE_COPY.TV)).not.toMatch(/\bmovies?\b/i);
   });
+
+  it("never lets a restaurant string name a movie or a show", () => {
+    // "Show up" is a verb every mode uses.
+    expect(JSON.stringify(MODE_COPY.PLACE)).not.toMatch(/\b(movies?|films?|watch|shows|show(?! up))\b/i);
+  });
 });
 
 describe("mode-boot.js, before the app has loaded", () => {
@@ -343,12 +383,23 @@ describe("mode-boot.js, before the app has loaded", () => {
   });
 
   it.each([
+    ["/eat", null],
+    ["/eat/filters", "TV"],
+    ["/", "PLACE"],
+    ["/history", "PLACE"],
+  ])("paints %s with remembered %s as Restaurants", (path, remembered) => {
+    expect(boot(path, remembered)).toBe("places");
+  });
+
+  it.each([
     ["/", null],
     ["/history", "MOVIE"],
     ["/filters", "TV"],
     ["/match/m1", "TV"],
     ["/login", "TV"],
     ["/register", "TV"],
+    ["/filters", "PLACE"],
+    ["/history", "constructor"],
   ])("leaves %s with remembered %s alone", (path, remembered) => {
     expect(boot(path, remembered)).toBeUndefined();
   });
