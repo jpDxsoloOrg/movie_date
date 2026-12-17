@@ -22,6 +22,7 @@ import { ConflictError } from "./errors.js";
 import { publishRoomEvent, revokeRoomSubscriptions } from "./events.js";
 import * as keys from "./keys.js";
 import { inMode, MEDIA_TYPES, roundAttribute, roundCondition, roundOf } from "./mediaMode.js";
+import { releaseDeckSources } from "./plexDeck.js";
 import {
   backoff,
   failedCondition,
@@ -330,6 +331,8 @@ export async function settleMove(
   toRoomId: string,
 ): Promise<void> {
   await logFailure("Departed member cleanup", removeRoundSwipes(fromRoomId, userId));
+  // A deck read from the leaver's Plex goes back to the room's filters.
+  await releaseDeckSources(fromRoomId, userId);
   // Ahead of the announcement. AppSync closes it asynchronously, so a leaver's socket
   // can still hear their own departure, but nothing after it.
   await revokeRoomSubscriptions(fromRoomId, userId);

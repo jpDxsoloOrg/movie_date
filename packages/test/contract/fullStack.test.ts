@@ -667,6 +667,9 @@ describe("the client against the real backend", () => {
     ]);
     expect(await api.plexSignInStatus()).toBe("NONE");
     expect(await api.disconnectPlex()).toMatchObject({ plexSignedIn: false, plexUsername: null, plexLinked: false });
+    // plexDeckSource.test.ts deals from a fake Plex server; here it only has to route and refuse.
+    expect(await api.updateDeckSource({ kind: "FILTERS" }, "TV")).toHaveProperty("id");
+    await expect(api.updateDeckSource({ kind: "PLEX_UNWATCHED" })).rejects.toMatchObject({ code: "FORBIDDEN" });
   });
 
   it("surfaces the backend's message and code to the client", async () => {

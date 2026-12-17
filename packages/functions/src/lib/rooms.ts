@@ -4,8 +4,11 @@ import {
   effectiveThreshold,
   emptyFilters,
   generateRoomCode,
+  type DeckSource,
+  type DeckSourceKind,
   type Filters,
   type Match,
+  type MediaType,
   type Movie,
   type Profile,
   type Room,
@@ -49,11 +52,27 @@ export interface ProfileItem extends Item {
   restaurantMode?: boolean;
 }
 
+/** A mode's deck source as stored on META. Its owner sits beside it; see RoomMetaItem. */
+export interface StoredDeckSource {
+  kind: DeckSourceKind;
+  collectionId?: string;
+  onlyUnwatched?: boolean;
+}
+
 export interface RoomMetaItem extends Item {
   code: string;
   filters: Filters;
   /** Absent until first saved, as on every room made before Going Steady. */
   tvFilters?: Filters;
+  /** Absent reads as FILTERS, as on every room made before Plex decks. */
+  deckSource?: StoredDeckSource;
+  tvDeckSource?: StoredDeckSource;
+  /**
+   * The sub whose Plex a Plex source reads. Set exactly while the mode's source is a
+   * Plex one, and top-level so the fallback can be conditional on it.
+   */
+  deckSourceOwner?: string;
+  tvDeckSourceOwner?: string;
   matchThreshold: number;
   requireMajority: boolean;
   round: number;
@@ -293,6 +312,38 @@ export async function isPlexAvailable(roomId: string): Promise<boolean> {
   return anyoneLinked(await loadMemberProfiles(await loadMemberRows(roomId)));
 }
 
+export const FILTERS_SOURCE: StoredDeckSource = { kind: "FILTERS" };
+
+/** The META attributes holding a mode's deck source and its owner. */
+export function deckSourceAttributes(mediaType: MediaType): { source: string; owner: string } {
+  return mediaType === "TV"
+    ? { source: "tvDeckSource", owner: "tvDeckSourceOwner" }
+    : { source: "deckSource", owner: "deckSourceOwner" };
+}
+
+/** A Plex source with its owner, or null for FILTERS. A source with no owner reads as FILTERS. */
+export function plexSourceOf(
+  meta: RoomMetaItem,
+  mediaType: MediaType,
+): { source: StoredDeckSource; ownerId: string } | null {
+  const source = mediaType === "TV" ? meta.tvDeckSource : meta.deckSource;
+  const ownerId = mediaType === "TV" ? meta.tvDeckSourceOwner : meta.deckSourceOwner;
+  if (!source || source.kind === "FILTERS" || !ownerId) return null;
+  return { source, ownerId };
+}
+
+export function deckSourceOf(meta: RoomMetaItem, mediaType: MediaType): DeckSource {
+  const plex = plexSourceOf(meta, mediaType);
+  if (!plex) return { kind: "FILTERS", ownerId: null, collectionId: null, onlyUnwatched: false };
+  const isCollection = plex.source.kind === "PLEX_COLLECTION";
+  return {
+    kind: plex.source.kind,
+    ownerId: plex.ownerId,
+    collectionId: isCollection ? (plex.source.collectionId ?? null) : null,
+    onlyUnwatched: isCollection && plex.source.onlyUnwatched === true,
+  };
+}
+
 export async function loadRoom(roomId: string, callerId: string): Promise<Room> {
   const [meta, memberRows] = await Promise.all([requireRoomMeta(roomId), loadMemberRows(roomId)]);
   const profiles = await loadMemberProfiles(memberRows);
@@ -301,6 +352,8 @@ export async function loadRoom(roomId: string, callerId: string): Promise<Room> 
     code: meta.code,
     filters: meta.filters,
     tvFilters: meta.tvFilters ?? emptyFilters(),
+    deckSource: deckSourceOf(meta, "MOVIE"),
+    tvDeckSource: deckSourceOf(meta, "TV"),
     // The value in force, not the stored one, which can sit above a shrunken room.
     matchThreshold: effectiveThreshold(meta, memberRows.length),
     requireMajority: meta.requireMajority,

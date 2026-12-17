@@ -42,6 +42,7 @@ type Documents = {
     "\n  mutation Swipe($movieId: Int!, $direction: SwipeDirection!, $mediaType: MediaType) {\n    swipe(movieId: $movieId, direction: $direction, mediaType: $mediaType) {\n      movieId\n      mediaType\n      direction\n      match {\n        ...MatchFields\n      }\n    }\n  }\n": typeof types.SwipeDocument,
     "\n  mutation UndoSwipe($movieId: Int!, $mediaType: MediaType) {\n    undoSwipe(movieId: $movieId, mediaType: $mediaType) {\n      movieId\n      mediaType\n      undone\n    }\n  }\n": typeof types.UndoSwipeDocument,
     "\n  mutation UpdateFilters($filters: FiltersInput!, $mediaType: MediaType) {\n    updateFilters(filters: $filters, mediaType: $mediaType) {\n      ...RoomFields\n    }\n  }\n": typeof types.UpdateFiltersDocument,
+    "\n  mutation UpdateDeckSource($source: DeckSourceInput!, $mediaType: MediaType) {\n    updateDeckSource(source: $source, mediaType: $mediaType) {\n      ...RoomFields\n    }\n  }\n": typeof types.UpdateDeckSourceDocument,
     "\n  mutation UpdateRoomSettings($matchThreshold: Int!, $requireMajority: Boolean!) {\n    updateRoomSettings(matchThreshold: $matchThreshold, requireMajority: $requireMajority) {\n      ...RoomFields\n    }\n  }\n": typeof types.UpdateRoomSettingsDocument,
     "\n  mutation JoinRoom($code: String!) {\n    joinRoom(code: $code) {\n      ...RoomFields\n    }\n  }\n": typeof types.JoinRoomDocument,
     "\n  mutation LeaveRoom {\n    leaveRoom {\n      ...RoomFields\n    }\n  }\n": typeof types.LeaveRoomDocument,
@@ -88,6 +89,7 @@ const documents: Documents = {
     "\n  mutation Swipe($movieId: Int!, $direction: SwipeDirection!, $mediaType: MediaType) {\n    swipe(movieId: $movieId, direction: $direction, mediaType: $mediaType) {\n      movieId\n      mediaType\n      direction\n      match {\n        ...MatchFields\n      }\n    }\n  }\n": types.SwipeDocument,
     "\n  mutation UndoSwipe($movieId: Int!, $mediaType: MediaType) {\n    undoSwipe(movieId: $movieId, mediaType: $mediaType) {\n      movieId\n      mediaType\n      undone\n    }\n  }\n": types.UndoSwipeDocument,
     "\n  mutation UpdateFilters($filters: FiltersInput!, $mediaType: MediaType) {\n    updateFilters(filters: $filters, mediaType: $mediaType) {\n      ...RoomFields\n    }\n  }\n": types.UpdateFiltersDocument,
+    "\n  mutation UpdateDeckSource($source: DeckSourceInput!, $mediaType: MediaType) {\n    updateDeckSource(source: $source, mediaType: $mediaType) {\n      ...RoomFields\n    }\n  }\n": types.UpdateDeckSourceDocument,
     "\n  mutation UpdateRoomSettings($matchThreshold: Int!, $requireMajority: Boolean!) {\n    updateRoomSettings(matchThreshold: $matchThreshold, requireMajority: $requireMajority) {\n      ...RoomFields\n    }\n  }\n": types.UpdateRoomSettingsDocument,
     "\n  mutation JoinRoom($code: String!) {\n    joinRoom(code: $code) {\n      ...RoomFields\n    }\n  }\n": types.JoinRoomDocument,
     "\n  mutation LeaveRoom {\n    leaveRoom {\n      ...RoomFields\n    }\n  }\n": types.LeaveRoomDocument,
@@ -215,6 +217,10 @@ export function graphql(source: "\n  mutation UndoSwipe($movieId: Int!, $mediaTy
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation UpdateFilters($filters: FiltersInput!, $mediaType: MediaType) {\n    updateFilters(filters: $filters, mediaType: $mediaType) {\n      ...RoomFields\n    }\n  }\n"): typeof import('./graphql').UpdateFiltersDocument;
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation UpdateDeckSource($source: DeckSourceInput!, $mediaType: MediaType) {\n    updateDeckSource(source: $source, mediaType: $mediaType) {\n      ...RoomFields\n    }\n  }\n"): typeof import('./graphql').UpdateDeckSourceDocument;
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

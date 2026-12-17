@@ -67,11 +67,31 @@ export interface Filters {
   firstAirDateLte?: string | null;
 }
 
+export type DeckSourceKind = "FILTERS" | "PLEX_UNWATCHED" | "PLEX_COLLECTION";
+
+export interface DeckSource {
+  kind: DeckSourceKind;
+  /** Who chose a Plex source: the deck reads their Plex. Null for FILTERS. */
+  ownerId: string | null;
+  /** PLEX_COLLECTION only. */
+  collectionId: string | null;
+  /** PLEX_COLLECTION only: deal only what the owner hasn't watched. */
+  onlyUnwatched: boolean;
+}
+
+export interface DeckSourceInput {
+  kind: DeckSourceKind;
+  collectionId?: string | null;
+  onlyUnwatched?: boolean | null;
+}
+
 export interface Room {
   id: string;
   code: string;
   filters: Filters;
   tvFilters: Filters;
+  deckSource: DeckSource;
+  tvDeckSource: DeckSource;
   matchThreshold: number;
   requireMajority: boolean;
   round: number;
@@ -256,6 +276,7 @@ export interface FieldArguments {
   swipe: { movieId: number; direction: SwipeDirection } & MediaTypeArgument;
   undoSwipe: { movieId: number } & MediaTypeArgument;
   updateFilters: { filters: Filters } & MediaTypeArgument;
+  updateDeckSource: { source: DeckSourceInput } & MediaTypeArgument;
   updateRoomSettings: { matchThreshold: number; requireMajority: boolean };
   joinRoom: { code: string };
   leaveRoom: Record<string, never>;

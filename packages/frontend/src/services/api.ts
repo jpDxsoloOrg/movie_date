@@ -4,6 +4,7 @@
  */
 import { graphql } from "../gql";
 import type {
+  DeckSourceInput,
   FiltersInput,
   MeQuery as MeResult,
   OnRoomEventSubscription,
@@ -44,7 +45,7 @@ export type DeckCard = DeckPage["cards"][number];
 export type FilterPreview = FilterPreviewResult["filterPreview"];
 export type PlexStatus = PlexStatusFieldsFragment;
 export type RoomEvent = NonNullable<OnRoomEventSubscription["onRoomEvent"]>;
-export type { FiltersInput, HistoryKind, MediaType, PlexAvailability, RoomEventType, SwipeDirection };
+export type { DeckSourceInput, FiltersInput, HistoryKind, MediaType, PlexAvailability, RoomEventType, SwipeDirection };
 
 export type ApiErrorCode =
   | "NOT_FOUND"
@@ -483,6 +484,14 @@ const UpdateFiltersMutation = graphql(`
   }
 `);
 
+const UpdateDeckSourceMutation = graphql(`
+  mutation UpdateDeckSource($source: DeckSourceInput!, $mediaType: MediaType) {
+    updateDeckSource(source: $source, mediaType: $mediaType) {
+      ...RoomFields
+    }
+  }
+`);
+
 const UpdateRoomSettingsMutation = graphql(`
   mutation UpdateRoomSettings($matchThreshold: Int!, $requireMajority: Boolean!) {
     updateRoomSettings(matchThreshold: $matchThreshold, requireMajority: $requireMajority) {
@@ -675,6 +684,8 @@ export const api = {
     (await execute(UndoSwipeMutation, { movieId, mediaType })).undoSwipe,
   updateFilters: async (filters: FiltersInput, mediaType?: MediaType) =>
     (await execute(UpdateFiltersMutation, { filters, mediaType })).updateFilters,
+  updateDeckSource: async (source: DeckSourceInput, mediaType?: MediaType) =>
+    (await execute(UpdateDeckSourceMutation, { source, mediaType })).updateDeckSource,
   updateRoomSettings: async (matchThreshold: number, requireMajority: boolean) =>
     (await execute(UpdateRoomSettingsMutation, { matchThreshold, requireMajority })).updateRoomSettings,
   joinRoom: async (code: string) => (await execute(JoinRoomMutation, { code })).joinRoom,
