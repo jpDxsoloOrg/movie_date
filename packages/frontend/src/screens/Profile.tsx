@@ -5,6 +5,7 @@ import { TextField } from "../components/TextField";
 import { AvatarPicker } from "../components/room/AvatarPicker";
 import { AVATAR_CONTENT_TYPE } from "../components/room/cropAvatar";
 import { PlexLinkCard } from "../components/room/PlexLinkCard";
+import { PlexSignInCard } from "../components/room/PlexSignInCard";
 import { useRoom } from "../hooks/useRoom";
 import { useToast } from "../hooks/useToast";
 import { api, errorMessage } from "../services/api";
@@ -93,6 +94,7 @@ export default function Profile(): JSX.Element {
       </Card>
 
       <PlexLinkCard />
+      <PlexSignInCard />
     </div>
   );
 }

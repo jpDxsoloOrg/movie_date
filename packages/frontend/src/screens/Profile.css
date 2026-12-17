@@ -43,7 +43,8 @@
     padding: var(--space-5);
   }
 
-  .profile .room-plex {
+  .profile .room-plex,
+  .profile .plex-sign-in {
     padding: var(--space-5);
   }
 }

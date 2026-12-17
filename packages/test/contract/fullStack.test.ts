@@ -662,7 +662,11 @@ describe("the client against the real backend", () => {
       api.confirmPlexLink("123456"),
       api.unlinkPlex(),
       api.requestOnPlex(FULL_MOVIE_ID),
+      // No plex.tv here either; plexSignIn.test.ts has a fake one.
+      api.startPlexSignIn(),
     ]);
+    expect(await api.plexSignInStatus()).toBe("NONE");
+    expect(await api.disconnectPlex()).toMatchObject({ plexSignedIn: false, plexUsername: null, plexLinked: false });
   });
 
   it("surfaces the backend's message and code to the client", async () => {

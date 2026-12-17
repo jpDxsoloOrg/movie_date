@@ -33,6 +33,8 @@ export function makeProfile(overrides: Partial<Profile> = {}): Profile {
     displayName: "Me",
     avatarUrl: null,
     plexLinked: false,
+    plexSignedIn: false,
+    plexUsername: null,
     restaurantMode: false,
     ...overrides,
   };

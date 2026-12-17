@@ -38,6 +38,11 @@ export interface ProfileItem extends Item {
   plexUserId?: string;
   plexEmail?: string;
   /**
+   * Written and removed in the same transaction as the PLEX_ACCOUNT row, so a profile
+   * can answer plexSignedIn without a second read.
+   */
+  plexUsername?: string;
+  /**
    * The restaurant mode flag. Nothing in the app writes it: the owner sets it on the row
    * for chosen accounts while the mode is being built, and every Places call checks it.
    */
@@ -139,6 +144,8 @@ export function toProfile(item: ProfileItem, userId: string): Profile {
     displayName: item.displayName,
     avatarUrl: avatarUrl(item.avatarKey),
     plexLinked: Boolean(item.plexUserId),
+    plexSignedIn: Boolean(item.plexUsername),
+    plexUsername: item.plexUsername || null,
     restaurantMode: item.restaurantMode === true,
   };
 }

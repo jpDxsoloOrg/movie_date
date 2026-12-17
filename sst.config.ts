@@ -251,6 +251,21 @@ export default $config({
       $interpolate`arn:aws:ssm:${REGION}:${accountId}:parameter${name}`;
     const tmdbKeyParam = parameterName("tmdb-api-key");
     const rapidApiKeyParam = parameterName("rapidapi-key");
+    // Not a secret, but it decides whose Plex server Sign in with Plex accepts.
+    const plexServerIdParam = parameterName("plex-server-id");
+
+    // Encrypts each person's Plex server token on their PLEX_ACCOUNT row. Its own key,
+    // so only this Lambda's grant can read them back.
+    const plexTokenKey = new aws.kms.Key(
+      "PlexTokenKey",
+      {
+        description: `movie-date ${$app.stage}: Plex server tokens`,
+        enableKeyRotation: true,
+        deletionWindowInDays: 30,
+      },
+      // Losing the key would make every stored token unreadable.
+      { retainOnDelete: isProduction },
+    );
     const invokePlexRequest = {
       actions: ["lambda:InvokeFunction"],
       resources: [
@@ -288,6 +303,10 @@ export default $config({
           PLEX_INTEGRATION_FUNCTION,
           PLEX_INDEX_BUCKET: plexLibrary.name,
           MAIL_FROM,
+          PLEX_SERVER_ID_PARAM: plexServerIdParam,
+          PLEX_TOKEN_KEY_ID: plexTokenKey.arn,
+          // plex.tv ties PINs and tokens to the client that asked, so this stays fixed per stage.
+          PLEX_CLIENT_ID: `movie-date-${$app.stage}`,
         },
         permissions: [
           {
@@ -325,9 +344,17 @@ export default $config({
           },
           {
             actions: ["ssm:GetParameter"],
-            resources: [parameterArn(tmdbKeyParam), parameterArn(rapidApiKeyParam)],
+            resources: [
+              parameterArn(tmdbKeyParam),
+              parameterArn(rapidApiKeyParam),
+              parameterArn(plexServerIdParam),
+            ],
           },
           decryptParameters,
+          {
+            actions: ["kms:Encrypt", "kms:Decrypt"],
+            resources: [plexTokenKey.arn],
+          },
           invokePlexRequest,
           {
             // SES authorises against the verified domain, so the address needs the condition.

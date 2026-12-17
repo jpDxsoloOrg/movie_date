@@ -164,6 +164,8 @@ export const ProfileFields = graphql(`
     displayName
     avatarUrl
     plexLinked
+    plexSignedIn
+    plexUsername
     restaurantMode
   }
 `);
@@ -555,6 +557,28 @@ const UnlinkPlexMutation = graphql(`
   }
 `);
 
+const StartPlexSignInMutation = graphql(`
+  mutation StartPlexSignIn {
+    startPlexSignIn {
+      authUrl
+    }
+  }
+`);
+
+const PlexSignInStatusQuery = graphql(`
+  query PlexSignInStatus {
+    plexSignInStatus
+  }
+`);
+
+const DisconnectPlexMutation = graphql(`
+  mutation DisconnectPlex {
+    disconnectPlex {
+      ...ProfileFields
+    }
+  }
+`);
+
 const RequestOnPlexMutation = graphql(`
   mutation RequestOnPlex($movieId: Int!, $mediaType: MediaType, $seasons: [Int!]) {
     requestOnPlex(movieId: $movieId, mediaType: $mediaType, seasons: $seasons) {
@@ -668,6 +692,10 @@ export const api = {
   startPlexLink: async () => (await execute(StartPlexLinkMutation)).startPlexLink,
   confirmPlexLink: async (code: string) => (await execute(ConfirmPlexLinkMutation, { code })).confirmPlexLink,
   unlinkPlex: async () => (await execute(UnlinkPlexMutation)).unlinkPlex,
+  /** Sign in with Plex, separate from the Plex Request link above. */
+  startPlexSignIn: async () => (await execute(StartPlexSignInMutation)).startPlexSignIn,
+  plexSignInStatus: async () => (await execute(PlexSignInStatusQuery)).plexSignInStatus,
+  disconnectPlex: async () => (await execute(DisconnectPlexMutation)).disconnectPlex,
   /** Leave seasons out for every season. */
   requestOnPlex: async (movieId: number, mediaType: MediaType = "MOVIE", seasons?: number[]) =>
     (await execute(RequestOnPlexMutation, { movieId, mediaType, seasons })).requestOnPlex,

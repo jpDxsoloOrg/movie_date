@@ -117,6 +117,11 @@ interface Recorded {
   postConfirmationHandler?: string;
   rolePolicy?: { role: string; policy: string };
   headersPolicy?: HeadersPolicyArgs;
+  kmsKey?: { args: KeyArgs; opts: ResourceOptions };
+}
+
+interface KeyArgs {
+  enableKeyRotation?: boolean;
 }
 
 interface StackConfig {
@@ -208,7 +213,15 @@ function fakeResources(recorded: Recorded) {
 function fakeAws(recorded: Recorded) {
   return {
     getCallerIdentityOutput: () => ({ accountId: "123456789012" }),
-    kms: { getKeyOutput: () => ({ arn: "arn:aws:kms:us-east-1:123456789012:key/ssm" }) },
+    kms: {
+      getKeyOutput: () => ({ arn: "arn:aws:kms:us-east-1:123456789012:key/ssm" }),
+      Key: class {
+        arn = "arn:aws:kms:us-east-1:123456789012:key/plex-tokens";
+        constructor(_name: string, args: KeyArgs, opts?: ResourceOptions) {
+          recorded.kmsKey = { args, opts: opts ?? {} };
+        }
+      },
+    },
     acm: {
       getCertificateOutput: (args: { domain: string }) => ({
         arn: `arn:aws:acm:us-east-1:123456789012:certificate/${args.domain}`,
@@ -401,20 +414,47 @@ describe("sst.config.ts", () => {
       expect(lambdaArgs(production).environment).toMatchObject({
         TMDB_KEY_PARAM: "/movie-date/production/tmdb-api-key",
         RAPIDAPI_KEY_PARAM: "/movie-date/production/rapidapi-key",
+        PLEX_SERVER_ID_PARAM: "/movie-date/production/plex-server-id",
       });
       expect(lambdaArgs(staging).environment.TMDB_KEY_PARAM).toBe(
         "/movie-date/staging/tmdb-api-key",
       );
     });
 
-    it("may read only those two parameters", () => {
+    it("may read only those parameters", () => {
       const permission = lambdaArgs(production).permissions.find(({ actions }) =>
         actions.includes("ssm:GetParameter"),
       );
       expect(permission?.resources).toEqual([
         "arn:aws:ssm:us-east-1:123456789012:parameter/movie-date/production/tmdb-api-key",
         "arn:aws:ssm:us-east-1:123456789012:parameter/movie-date/production/rapidapi-key",
+        "arn:aws:ssm:us-east-1:123456789012:parameter/movie-date/production/plex-server-id",
       ]);
+    });
+  });
+
+  describe("Plex tokens", () => {
+    const keyArn = "arn:aws:kms:us-east-1:123456789012:key/plex-tokens";
+
+    it("encrypts them with a rotating key of their own, kept on production", async () => {
+      const staging = await runStack(config, "staging");
+      expect(production.kmsKey?.args.enableKeyRotation).toBe(true);
+      expect(production.kmsKey?.opts.retainOnDelete).toBe(true);
+      expect(staging.kmsKey?.opts.retainOnDelete).toBe(false);
+      expect(lambdaArgs(production).environment.PLEX_TOKEN_KEY_ID).toBe(keyArn);
+    });
+
+    it("lets only the resolver use the key, and only to encrypt and decrypt", () => {
+      const grants = lambdaArgs(production).permissions.filter(({ resources }) => resources.includes(keyArn));
+      expect(grants).toEqual([{ actions: ["kms:Encrypt", "kms:Decrypt"], resources: [keyArn] }]);
+      const jobResources = cronArgs(production).function.permissions.flatMap(({ resources }) => resources);
+      expect(jobResources).not.toContain(keyArn);
+    });
+
+    it("gives plex.tv a fixed client identifier per stage", async () => {
+      const staging = await runStack(config, "staging");
+      expect(lambdaArgs(production).environment.PLEX_CLIENT_ID).toBe("movie-date-production");
+      expect(lambdaArgs(staging).environment.PLEX_CLIENT_ID).toBe("movie-date-staging");
     });
   });
 

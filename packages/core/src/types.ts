@@ -31,6 +31,8 @@ export interface Profile {
   displayName: string;
   avatarUrl: string | null;
   plexLinked: boolean;
+  plexSignedIn: boolean;
+  plexUsername: string | null;
   restaurantMode: boolean;
 }
 
@@ -186,6 +188,12 @@ export interface PlexLinkStart {
   sent: boolean;
 }
 
+export interface PlexSignIn {
+  authUrl: string;
+}
+
+export type PlexSignInState = "NONE" | "PENDING" | "SIGNED_IN";
+
 export interface AvatarUpload {
   url: string;
   /** AWSJSON: a JSON-encoded string, not an object. */
@@ -244,6 +252,7 @@ export interface FieldArguments {
     direction?: SwipeDirection | null;
   } & MediaTypeArgument;
   pendingMatch: MediaTypeArgument;
+  plexSignInStatus: Record<string, never>;
   swipe: { movieId: number; direction: SwipeDirection } & MediaTypeArgument;
   undoSwipe: { movieId: number } & MediaTypeArgument;
   updateFilters: { filters: Filters } & MediaTypeArgument;
@@ -259,6 +268,8 @@ export interface FieldArguments {
   startPlexLink: Record<string, never>;
   confirmPlexLink: { code: string };
   unlinkPlex: Record<string, never>;
+  startPlexSignIn: Record<string, never>;
+  disconnectPlex: Record<string, never>;
   requestOnPlex: { movieId: number; seasons?: number[] | null } & MediaTypeArgument;
   publishRoomEvent: { input: RoomEventInput };
   revokeRoomSubscriptions: { roomId: string; userId: string };
