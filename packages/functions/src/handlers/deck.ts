@@ -1,4 +1,5 @@
 import {
+  emptyFilters,
   resolveMediaType,
   showAsMovie,
   type DeckCard,
@@ -15,7 +16,8 @@ import { NotFoundError, ValidationError } from "../lib/errors.js";
 import type { ResolverContext } from "../lib/identity.js";
 import { mediaRefOfSk, prefixes, profile, roomMeta, roomPk } from "../lib/keys.js";
 import { filtersOf, inMode, roundOf } from "../lib/mediaMode.js";
-import type { MatchedItem, RoomMetaItem } from "../lib/rooms.js";
+import { plexDeckIds } from "../lib/plexDeck.js";
+import { plexSourceOf, type MatchedItem, type RoomMetaItem, type StoredDeckSource } from "../lib/rooms.js";
 import { matchesShowFilters } from "../lib/showFilters.js";
 import { hydrateMovies } from "../lib/tmdb.js";
 import { hydrateShows } from "../lib/tmdbTv.js";
@@ -24,6 +26,8 @@ import { withDeckWalkPermit } from "../lib/walkLimits.js";
 /** TMDB rejects anything past this even when total_pages reports more. */
 const MAX_TMDB_PAGE = 500;
 const MAX_WALK_FORWARD = 5;
+/** Matches TMDB's, so a Plex deck pages like any other. */
+const PLEX_PAGE_SIZE = 20;
 
 /**
  * Season count isn't a `discover/tv` filter and an actor's credits can't be asked
@@ -49,6 +53,9 @@ interface RoomDeckState {
   roomId: string;
   mediaType: MediaType;
   filters: Filters;
+  round: number;
+  /** Null when the mode deals from its filters. */
+  plex: { source: StoredDeckSource; ownerId: string } | null;
   /** What the caller swiped, and matches the room cleared, which nobody can match on again. */
   hiddenIds: Set<number>;
 }
@@ -112,6 +119,8 @@ async function loadDeckState(userId: string, mediaType: MediaType): Promise<Room
     roomId: caller.roomId,
     mediaType,
     filters: filtersOf(room, mediaType),
+    round,
+    plex: plexSourceOf(room, mediaType),
     hiddenIds,
   };
 }
@@ -191,6 +200,38 @@ async function dealPage(state: RoomDeckState, page: number): Promise<DeckPage> {
   return discoverCards(state, source, page, walk);
 }
 
+/** Sliced before swipes are left out, as TMDB's pages are, so swiping can't shift later pages. */
+function listSource(ids: readonly number[]): DeckSource {
+  return async (page) => {
+    const start = (page - 1) * PLEX_PAGE_SIZE;
+    return {
+      ids: ids.slice(start, start + PLEX_PAGE_SIZE),
+      totalPages: Math.ceil(ids.length / PLEX_PAGE_SIZE),
+      totalResults: ids.length,
+    };
+  };
+}
+
+/**
+ * A Plex source deals its owner's titles as they are: the room's filters don't
+ * narrow it. Null when the source has just fallen back to the filters.
+ */
+async function dealPlexPage(state: RoomDeckState, page: number, callerId: string): Promise<DeckPage | null> {
+  if (!state.plex) return null;
+  const ids = await plexDeckIds({
+    roomId: state.roomId,
+    callerId,
+    ownerId: state.plex.ownerId,
+    source: state.plex.source,
+    mediaType: state.mediaType,
+    round: state.round,
+  });
+  if (!ids) return null;
+  if (ids.length === 0) return { cards: [], nextPage: null };
+  const unfiltered = { ...state, filters: emptyFilters() };
+  return discoverCards(unfiltered, listSource(ids), page, walkFor(state.mediaType, unfiltered.filters));
+}
+
 export async function deck(
   args: FieldArguments["deck"],
   { userId }: ResolverContext,
@@ -201,6 +242,8 @@ export async function deck(
 
   const mediaType = resolveMediaType(args.mediaType);
   const state = await loadDeckState(userId, mediaType);
+  const fromPlex = await dealPlexPage(state, page, userId);
+  if (fromPlex) return fromPlex;
   // One of these can cost 300 TMDB calls and most of the resolver's 30 seconds.
   return isSparse(mediaType, state.filters)
     ? withDeckWalkPermit(userId, () => dealPage(state, page))

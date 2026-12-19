@@ -50,7 +50,7 @@ enum PlexAvailability {
 enum RoomEventType {
   "A swipe completed a match. movieId, matchId and mediaType are set."
   MATCH_FOUND
-  "Filters or match threshold changed. Clients reload the deck/room. mediaType is set when one mode's filters changed."
+  "Filters, deck source or match threshold changed. Clients reload the deck/room. mediaType is set when one mode's filters or deck source changed, including a Plex source falling back to FILTERS."
   ROOM_UPDATED
   "Someone cleared a match. matchId and mediaType are set. Nobody is routed to it again."
   MATCH_CLEARED
@@ -131,12 +131,49 @@ input FiltersInput {
   firstAirDateLte: String
 }
 
+"Where a mode's deck comes from."
+enum DeckSourceKind {
+  "TMDB through the room's filters. The default."
+  FILTERS
+  "What the source's owner hasn't watched on Plex: movies, or shows with unseen episodes."
+  PLEX_UNWATCHED
+  "One collection on the Plex server, optionally only what the owner hasn't watched."
+  PLEX_COLLECTION
+}
+
+"""
+A Plex source deals from its owner's Plex, read server-side with their sign-in, and
+the room's filters don't apply on top. It falls back to FILTERS when the owner leaves
+the room or disconnects Plex.
+"""
+type DeckSource {
+  kind: DeckSourceKind!
+  "The member who chose a Plex source. Null for FILTERS."
+  ownerId: ID
+  "PLEX_COLLECTION only."
+  collectionId: String
+  "PLEX_COLLECTION only: deal only what the owner hasn't watched."
+  onlyUnwatched: Boolean!
+}
+
+input DeckSourceInput {
+  kind: DeckSourceKind!
+  "Required for PLEX_COLLECTION, ignored otherwise."
+  collectionId: String
+  "PLEX_COLLECTION only. Defaults to false."
+  onlyUnwatched: Boolean
+}
+
 type Room {
   id: ID!
   code: String!
   filters: Filters!
   "Going Steady's own filters. Empty until someone saves them."
   tvFilters: Filters!
+  "Where the movie deck comes from. FILTERS until someone chooses a Plex source."
+  deckSource: DeckSource!
+  "Going Steady's own deck source."
+  tvDeckSource: DeckSource!
   matchThreshold: Int!
   requireMajority: Boolean!
   "Increments on Back to Start. Swipes and tallies belong to one round."
@@ -366,6 +403,8 @@ type Mutation {
   swipe(movieId: Int!, direction: SwipeDirection!, mediaType: MediaType = MOVIE): SwipeResult!
   undoSwipe(movieId: Int!, mediaType: MediaType = MOVIE): UndoResult!
   updateFilters(filters: FiltersInput!, mediaType: MediaType = MOVIE): Room!
+  "Starts a new deck for everyone in the mode, as updateFilters does. A Plex source needs the caller signed in with Plex, and makes them its owner."
+  updateDeckSource(source: DeckSourceInput!, mediaType: MediaType = MOVIE): Room!
   updateRoomSettings(matchThreshold: Int!, requireMajority: Boolean!): Room!
   "Case-insensitive. Leaves the caller's current room first."
   joinRoom(code: String!): Room!

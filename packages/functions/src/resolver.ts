@@ -13,6 +13,7 @@ import { pendingMatch } from "./handlers/pendingMatch.js";
 import { swipe } from "./handlers/swipe.js";
 import { undoSwipe } from "./handlers/undoSwipe.js";
 import { updateFilters } from "./handlers/updateFilters.js";
+import { updateDeckSource } from "./handlers/updateDeckSource.js";
 import { updateRoomSettings } from "./handlers/updateRoomSettings.js";
 import { joinRoom } from "./handlers/joinRoom.js";
 import { leaveRoom } from "./handlers/leaveRoom.js";
@@ -67,6 +68,7 @@ const handlers: HandlerTable = {
   swipe,
   undoSwipe,
   updateFilters,
+  updateDeckSource,
   updateRoomSettings,
   joinRoom,
   leaveRoom,

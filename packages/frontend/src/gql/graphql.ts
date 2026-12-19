@@ -50,6 +50,38 @@ export type DeckPage = {
   nextPage?: Maybe<Scalars['Int']['output']>;
 };
 
+/**
+ * A Plex source deals from its owner's Plex, read server-side with their sign-in, and
+ * the room's filters don't apply on top. It falls back to FILTERS when the owner leaves
+ * the room or disconnects Plex.
+ */
+export type DeckSource = {
+  /** PLEX_COLLECTION only. */
+  collectionId?: Maybe<Scalars['String']['output']>;
+  kind: DeckSourceKind;
+  /** PLEX_COLLECTION only: deal only what the owner hasn't watched. */
+  onlyUnwatched: Scalars['Boolean']['output'];
+  /** The member who chose a Plex source. Null for FILTERS. */
+  ownerId?: Maybe<Scalars['ID']['output']>;
+};
+
+export type DeckSourceInput = {
+  /** Required for PLEX_COLLECTION, ignored otherwise. */
+  collectionId?: InputMaybe<Scalars['String']['input']>;
+  kind: DeckSourceKind;
+  /** PLEX_COLLECTION only. Defaults to false. */
+  onlyUnwatched?: InputMaybe<Scalars['Boolean']['input']>;
+};
+
+/** Where a mode's deck comes from. */
+export type DeckSourceKind =
+  /** TMDB through the room's filters. The default. */
+  | 'FILTERS'
+  /** One collection on the Plex server, optionally only what the owner hasn't watched. */
+  | 'PLEX_COLLECTION'
+  /** What the source's owner hasn't watched on Plex: movies, or shows with unseen episodes. */
+  | 'PLEX_UNWATCHED';
+
 /** What a set of filters would deal, before they are saved. */
 export type FilterPreview = {
   /** The first few matching posters, for a preview strip. */
@@ -189,6 +221,8 @@ export type Mutation = {
   swipe: SwipeResult;
   undoSwipe: UndoResult;
   unlinkPlex: Profile;
+  /** Starts a new deck for everyone in the mode, as updateFilters does. A Plex source needs the caller signed in with Plex, and makes them its owner. */
+  updateDeckSource: Room;
   updateFilters: Room;
   updateProfile: Profile;
   updateRoomSettings: Room;
@@ -261,6 +295,12 @@ export type MutationSwipeArgs = {
 export type MutationUndoSwipeArgs = {
   mediaType?: InputMaybe<MediaType>;
   movieId: Scalars['Int']['input'];
+};
+
+
+export type MutationUpdateDeckSourceArgs = {
+  mediaType?: InputMaybe<MediaType>;
+  source: DeckSourceInput;
 };
 
 
@@ -449,6 +489,8 @@ export type QueryWatchOptionsArgs = {
 
 export type Room = {
   code: Scalars['String']['output'];
+  /** Where the movie deck comes from. FILTERS until someone chooses a Plex source. */
+  deckSource: DeckSource;
   filters: Filters;
   id: Scalars['ID']['output'];
   matchThreshold: Scalars['Int']['output'];
@@ -458,6 +500,8 @@ export type Room = {
   requireMajority: Scalars['Boolean']['output'];
   /** Increments on Back to Start. Swipes and tallies belong to one round. */
   round: Scalars['Int']['output'];
+  /** Going Steady's own deck source. */
+  tvDeckSource: DeckSource;
   /** Going Steady's own filters. Empty until someone saves them. */
   tvFilters: Filters;
   /** Going Steady's own round, so Keep Looking never resets the movie deck. */
@@ -493,7 +537,7 @@ export type RoomEventType =
   | 'MATCH_FOUND'
   /** Someone joined or left. Clients reload the member list. */
   | 'MEMBERS_CHANGED'
-  /** Filters or match threshold changed. Clients reload the deck/room. mediaType is set when one mode's filters changed. */
+  /** Filters, deck source or match threshold changed. Clients reload the deck/room. mediaType is set when one mode's filters or deck source changed, including a Plex source falling back to FILTERS. */
   | 'ROOM_UPDATED'
   /** Back to Start was pressed. round is the new round of mediaType's mode; clients in that mode restart the deck. */
   | 'ROUND_RESET';
@@ -715,6 +759,14 @@ export type UpdateFiltersMutationVariables = Exact<{
 
 
 export type UpdateFiltersMutation = { updateFilters: { id: string, code: string, matchThreshold: number, requireMajority: boolean, round: number, tvRound: number, plexAvailable: boolean, filters: { genreIds: Array<number>, services: Array<string>, releaseDateGte?: string | null, releaseDateLte?: string | null, showStatus?: ShowStatusFilter | null, commitment?: CommitmentLevel | null, firstAirDateGte?: string | null, firstAirDateLte?: string | null, cast: Array<{ id: number, name: string, profileUrl?: string | null, knownForDepartment?: string | null }> }, tvFilters: { genreIds: Array<number>, services: Array<string>, releaseDateGte?: string | null, releaseDateLte?: string | null, showStatus?: ShowStatusFilter | null, commitment?: CommitmentLevel | null, firstAirDateGte?: string | null, firstAirDateLte?: string | null, cast: Array<{ id: number, name: string, profileUrl?: string | null, knownForDepartment?: string | null }> }, members: Array<{ userId: string, displayName: string, avatarUrl?: string | null, isMe: boolean }> } };
+
+export type UpdateDeckSourceMutationVariables = Exact<{
+  source: DeckSourceInput;
+  mediaType?: InputMaybe<MediaType>;
+}>;
+
+
+export type UpdateDeckSourceMutation = { updateDeckSource: { id: string, code: string, matchThreshold: number, requireMajority: boolean, round: number, tvRound: number, plexAvailable: boolean, filters: { genreIds: Array<number>, services: Array<string>, releaseDateGte?: string | null, releaseDateLte?: string | null, showStatus?: ShowStatusFilter | null, commitment?: CommitmentLevel | null, firstAirDateGte?: string | null, firstAirDateLte?: string | null, cast: Array<{ id: number, name: string, profileUrl?: string | null, knownForDepartment?: string | null }> }, tvFilters: { genreIds: Array<number>, services: Array<string>, releaseDateGte?: string | null, releaseDateLte?: string | null, showStatus?: ShowStatusFilter | null, commitment?: CommitmentLevel | null, firstAirDateGte?: string | null, firstAirDateLte?: string | null, cast: Array<{ id: number, name: string, profileUrl?: string | null, knownForDepartment?: string | null }> }, members: Array<{ userId: string, displayName: string, avatarUrl?: string | null, isMe: boolean }> } };
 
 export type UpdateRoomSettingsMutationVariables = Exact<{
   matchThreshold: Scalars['Int']['input'];
@@ -1520,6 +1572,55 @@ fragment RoomFields on Room {
     ...MemberFields
   }
 }`) as unknown as TypedDocumentString<UpdateFiltersMutation, UpdateFiltersMutationVariables>;
+export const UpdateDeckSourceDocument = new TypedDocumentString(`
+    mutation UpdateDeckSource($source: DeckSourceInput!, $mediaType: MediaType) {
+  updateDeckSource(source: $source, mediaType: $mediaType) {
+    ...RoomFields
+  }
+}
+    fragment PersonFields on Person {
+  id
+  name
+  profileUrl
+  knownForDepartment
+}
+fragment MemberFields on Member {
+  userId
+  displayName
+  avatarUrl
+  isMe
+}
+fragment FiltersFields on Filters {
+  genreIds
+  services
+  releaseDateGte
+  releaseDateLte
+  showStatus
+  commitment
+  firstAirDateGte
+  firstAirDateLte
+  cast {
+    ...PersonFields
+  }
+}
+fragment RoomFields on Room {
+  id
+  code
+  matchThreshold
+  requireMajority
+  round
+  tvRound
+  plexAvailable
+  filters {
+    ...FiltersFields
+  }
+  tvFilters {
+    ...FiltersFields
+  }
+  members {
+    ...MemberFields
+  }
+}`) as unknown as TypedDocumentString<UpdateDeckSourceMutation, UpdateDeckSourceMutationVariables>;
 export const UpdateRoomSettingsDocument = new TypedDocumentString(`
     mutation UpdateRoomSettings($matchThreshold: Int!, $requireMajority: Boolean!) {
   updateRoomSettings(

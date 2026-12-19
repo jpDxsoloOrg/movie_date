@@ -2,6 +2,7 @@ import type { FieldArguments, Profile } from "@movie-date/core";
 import { tableName, transactWrite } from "../lib/db.js";
 import type { ResolverContext } from "../lib/identity.js";
 import * as keys from "../lib/keys.js";
+import { releaseDeckSources } from "../lib/plexDeck.js";
 import { getOrCreateProfile, toProfile } from "../lib/rooms.js";
 
 /** Leaves the Plex Request link (plexUserId) alone: the two are separate. */
@@ -24,5 +25,7 @@ export async function disconnectPlex(
       },
     },
   ]);
+  // A deck read from this Plex can't be dealt any more.
+  await releaseDeckSources(profile.roomId, userId);
   return toProfile({ ...profile, plexUsername: undefined }, userId);
 }
