@@ -80,6 +80,16 @@ export function plexLinkCooldown(sub: string): TableKey {
   return { pk: userPk(sub), sk: "PLEX_LINK_COOLDOWN" };
 }
 
+/** The Plex PIN of a sign-in under way. Under the user's partition, so only they can finish it. */
+export function plexPin(sub: string): TableKey {
+  return { pk: userPk(sub), sk: "PLEX_PIN" };
+}
+
+/** Sign in with Plex: the owner's server as this user reaches it, with their token for it encrypted. */
+export function plexAccount(sub: string): TableKey {
+  return { pk: userPk(sub), sk: "PLEX_ACCOUNT" };
+}
+
 export function plexIndexLease(): TableKey {
   return { pk: "PLEX#INDEX", sk: "LEASE" };
 }

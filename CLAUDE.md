@@ -79,8 +79,10 @@ never inline.
 
 | pk | sk | Holds |
 |---|---|---|
-| `USER#<sub>` | `PROFILE` | Profile, current room, Plex link |
+| `USER#<sub>` | `PROFILE` | Profile, current room, Plex link, and `plexUsername` mirrored from `PLEX_ACCOUNT` |
 | `USER#<sub>` | `PLEX_LINK`, `PLEX_LINK_COOLDOWN` | Pending emailed code, send limit |
+| `USER#<sub>` | `PLEX_PIN` | Sign in with Plex under way: the plex.tv PIN id, with TTL |
+| `USER#<sub>` | `PLEX_ACCOUNT` | Sign in with Plex: the owner's server URI and this person's KMS-encrypted token for it. The token never reaches a client or a log |
 | `USER#<sub>` | `LIMIT#<name>#<window>` | Per-user limits |
 | `ROOM#<id>` | `META` | Code, `filters`, `tvFilters`, threshold, `round`, `tvRound` |
 | `ROOM#<id>` | `MEMBER#<sub>` | Membership, and `historyClearedAt<kind><mediaType>` start times |

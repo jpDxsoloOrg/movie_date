@@ -15,7 +15,7 @@ import * as types from './graphql';
  * Learn more about it here: https://the-guild.dev/graphql/codegen/plugins/presets/preset-client#reducing-bundle-size
  */
 type Documents = {
-    "\n  fragment ProfileFields on Profile {\n    id\n    email\n    displayName\n    avatarUrl\n    plexLinked\n    restaurantMode\n  }\n": typeof types.ProfileFieldsFragmentDoc,
+    "\n  fragment ProfileFields on Profile {\n    id\n    email\n    displayName\n    avatarUrl\n    plexLinked\n    plexSignedIn\n    plexUsername\n    restaurantMode\n  }\n": typeof types.ProfileFieldsFragmentDoc,
     "\n  fragment PlexStatusFields on PlexStatus {\n    availability\n    canRequest\n    missingSeasons\n    seasonCount\n  }\n": typeof types.PlexStatusFieldsFragmentDoc,
     "\n  fragment PersonFields on Person {\n    id\n    name\n    profileUrl\n    knownForDepartment\n  }\n": typeof types.PersonFieldsFragmentDoc,
     "\n  fragment MemberFields on Member {\n    userId\n    displayName\n    avatarUrl\n    isMe\n  }\n": typeof types.MemberFieldsFragmentDoc,
@@ -51,6 +51,9 @@ type Documents = {
     "\n  mutation StartPlexLink {\n    startPlexLink {\n      sent\n    }\n  }\n": typeof types.StartPlexLinkDocument,
     "\n  mutation ConfirmPlexLink($code: String!) {\n    confirmPlexLink(code: $code) {\n      ...ProfileFields\n    }\n  }\n": typeof types.ConfirmPlexLinkDocument,
     "\n  mutation UnlinkPlex {\n    unlinkPlex {\n      ...ProfileFields\n    }\n  }\n": typeof types.UnlinkPlexDocument,
+    "\n  mutation StartPlexSignIn {\n    startPlexSignIn {\n      authUrl\n    }\n  }\n": typeof types.StartPlexSignInDocument,
+    "\n  query PlexSignInStatus {\n    plexSignInStatus\n  }\n": typeof types.PlexSignInStatusDocument,
+    "\n  mutation DisconnectPlex {\n    disconnectPlex {\n      ...ProfileFields\n    }\n  }\n": typeof types.DisconnectPlexDocument,
     "\n  mutation RequestOnPlex($movieId: Int!, $mediaType: MediaType, $seasons: [Int!]) {\n    requestOnPlex(movieId: $movieId, mediaType: $mediaType, seasons: $seasons) {\n      ...PlexStatusFields\n    }\n  }\n": typeof types.RequestOnPlexDocument,
     "\n  mutation ResetSwipes($mediaType: MediaType) {\n    resetSwipes(mediaType: $mediaType) {\n      ...RoomFields\n    }\n  }\n": typeof types.ResetSwipesDocument,
     "\n  mutation ClearHistory($kind: HistoryKind!, $mediaType: MediaType) {\n    clearHistory(kind: $kind, mediaType: $mediaType)\n  }\n": typeof types.ClearHistoryDocument,
@@ -58,7 +61,7 @@ type Documents = {
     "\n  subscription OnRoomEvent($roomId: ID!) {\n    onRoomEvent(roomId: $roomId) {\n      roomId\n      type\n      movieId\n      mediaType\n      matchId\n      round\n      actorId\n    }\n  }\n": typeof types.OnRoomEventDocument,
 };
 const documents: Documents = {
-    "\n  fragment ProfileFields on Profile {\n    id\n    email\n    displayName\n    avatarUrl\n    plexLinked\n    restaurantMode\n  }\n": types.ProfileFieldsFragmentDoc,
+    "\n  fragment ProfileFields on Profile {\n    id\n    email\n    displayName\n    avatarUrl\n    plexLinked\n    plexSignedIn\n    plexUsername\n    restaurantMode\n  }\n": types.ProfileFieldsFragmentDoc,
     "\n  fragment PlexStatusFields on PlexStatus {\n    availability\n    canRequest\n    missingSeasons\n    seasonCount\n  }\n": types.PlexStatusFieldsFragmentDoc,
     "\n  fragment PersonFields on Person {\n    id\n    name\n    profileUrl\n    knownForDepartment\n  }\n": types.PersonFieldsFragmentDoc,
     "\n  fragment MemberFields on Member {\n    userId\n    displayName\n    avatarUrl\n    isMe\n  }\n": types.MemberFieldsFragmentDoc,
@@ -94,6 +97,9 @@ const documents: Documents = {
     "\n  mutation StartPlexLink {\n    startPlexLink {\n      sent\n    }\n  }\n": types.StartPlexLinkDocument,
     "\n  mutation ConfirmPlexLink($code: String!) {\n    confirmPlexLink(code: $code) {\n      ...ProfileFields\n    }\n  }\n": types.ConfirmPlexLinkDocument,
     "\n  mutation UnlinkPlex {\n    unlinkPlex {\n      ...ProfileFields\n    }\n  }\n": types.UnlinkPlexDocument,
+    "\n  mutation StartPlexSignIn {\n    startPlexSignIn {\n      authUrl\n    }\n  }\n": types.StartPlexSignInDocument,
+    "\n  query PlexSignInStatus {\n    plexSignInStatus\n  }\n": types.PlexSignInStatusDocument,
+    "\n  mutation DisconnectPlex {\n    disconnectPlex {\n      ...ProfileFields\n    }\n  }\n": types.DisconnectPlexDocument,
     "\n  mutation RequestOnPlex($movieId: Int!, $mediaType: MediaType, $seasons: [Int!]) {\n    requestOnPlex(movieId: $movieId, mediaType: $mediaType, seasons: $seasons) {\n      ...PlexStatusFields\n    }\n  }\n": types.RequestOnPlexDocument,
     "\n  mutation ResetSwipes($mediaType: MediaType) {\n    resetSwipes(mediaType: $mediaType) {\n      ...RoomFields\n    }\n  }\n": types.ResetSwipesDocument,
     "\n  mutation ClearHistory($kind: HistoryKind!, $mediaType: MediaType) {\n    clearHistory(kind: $kind, mediaType: $mediaType)\n  }\n": types.ClearHistoryDocument,
@@ -104,7 +110,7 @@ const documents: Documents = {
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
-export function graphql(source: "\n  fragment ProfileFields on Profile {\n    id\n    email\n    displayName\n    avatarUrl\n    plexLinked\n    restaurantMode\n  }\n"): typeof import('./graphql').ProfileFieldsFragmentDoc;
+export function graphql(source: "\n  fragment ProfileFields on Profile {\n    id\n    email\n    displayName\n    avatarUrl\n    plexLinked\n    plexSignedIn\n    plexUsername\n    restaurantMode\n  }\n"): typeof import('./graphql').ProfileFieldsFragmentDoc;
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
@@ -245,6 +251,18 @@ export function graphql(source: "\n  mutation ConfirmPlexLink($code: String!) {\
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */
 export function graphql(source: "\n  mutation UnlinkPlex {\n    unlinkPlex {\n      ...ProfileFields\n    }\n  }\n"): typeof import('./graphql').UnlinkPlexDocument;
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation StartPlexSignIn {\n    startPlexSignIn {\n      authUrl\n    }\n  }\n"): typeof import('./graphql').StartPlexSignInDocument;
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  query PlexSignInStatus {\n    plexSignInStatus\n  }\n"): typeof import('./graphql').PlexSignInStatusDocument;
+/**
+ * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
+ */
+export function graphql(source: "\n  mutation DisconnectPlex {\n    disconnectPlex {\n      ...ProfileFields\n    }\n  }\n"): typeof import('./graphql').DisconnectPlexDocument;
 /**
  * The graphql function is used to parse GraphQL queries into a document that can be used by GraphQL clients.
  */

@@ -166,6 +166,8 @@ export type Mutation = {
   clearMatch: Scalars['Boolean']['output'];
   confirmPlexLink: Profile;
   createAvatarUpload: AvatarUpload;
+  /** Forgets the Plex sign-in and its token. Leaves the Plex Request link alone. */
+  disconnectPlex: Profile;
   /** Case-insensitive. Leaves the caller's current room first. */
   joinRoom: Room;
   /** Leaves the current room and puts the caller in a new one of their own. */
@@ -182,6 +184,8 @@ export type Mutation = {
   startNewRound: Room;
   /** Emails a code to the caller's own profile address if it has a Plex Request account. */
   startPlexLink: PlexLinkStart;
+  /** Starts Sign in with Plex with a new PIN. Replaces any sign-in still under way. */
+  startPlexSignIn: PlexSignIn;
   swipe: SwipeResult;
   undoSwipe: UndoResult;
   unlinkPlex: Profile;
@@ -305,6 +309,19 @@ export type PlexLinkStart = {
   sent: Scalars['Boolean']['output'];
 };
 
+export type PlexSignIn = {
+  /** Where the person approves this sign-in on plex.tv. Then poll plexSignInStatus. */
+  authUrl: Scalars['String']['output'];
+};
+
+export type PlexSignInState =
+  /** Nothing under way: never started, expired, or refused. Start again. */
+  | 'NONE'
+  /** Waiting for the person to approve on plex.tv. */
+  | 'PENDING'
+  /** Approved and checked against the owner's server. Profile.plexSignedIn is now true. */
+  | 'SIGNED_IN';
+
 export type PlexStatus = {
   availability: PlexAvailability;
   canRequest: Scalars['Boolean']['output'];
@@ -320,6 +337,10 @@ export type Profile = {
   email: Scalars['String']['output'];
   id: Scalars['ID']['output'];
   plexLinked: Scalars['Boolean']['output'];
+  /** Signed in with Plex and has access to the owner's server. Separate from plexLinked, which is Plex Request. */
+  plexSignedIn: Scalars['Boolean']['output'];
+  /** The Plex account's username while plexSignedIn. The Plex token itself never leaves the backend. */
+  plexUsername?: Maybe<Scalars['String']['output']>;
   /** Restaurant mode is switched on for this account. Off unless the owner sets it on the profile row. */
   restaurantMode: Scalars['Boolean']['output'];
 };
@@ -341,6 +362,8 @@ export type Query = {
   myRoom: Room;
   /** The current round's earliest uncleared match made since the caller joined, for clients that were offline when it happened. */
   pendingMatch?: Maybe<Match>;
+  /** Polled after startPlexSignIn. Finishes the sign-in once plex.tv has approved it, and refuses an account without access to the owner's server. */
+  plexSignInStatus: PlexSignInState;
   /** Null when the caller hasn't linked Plex Request. */
   plexStatus?: Maybe<PlexStatus>;
   searchPeople: Array<Person>;
@@ -541,7 +564,7 @@ export type WatchOption = {
   type: Scalars['String']['output'];
 };
 
-export type ProfileFieldsFragment = { id: string, email: string, displayName: string, avatarUrl?: string | null, plexLinked: boolean, restaurantMode: boolean };
+export type ProfileFieldsFragment = { id: string, email: string, displayName: string, avatarUrl?: string | null, plexLinked: boolean, plexSignedIn: boolean, plexUsername?: string | null, restaurantMode: boolean };
 
 export type PlexStatusFieldsFragment = { availability: PlexAvailability, canRequest: boolean, missingSeasons?: Array<number> | null, seasonCount?: number | null };
 
@@ -564,7 +587,7 @@ export type HistoryEntryFieldsFragment = { direction: SwipeDirection, round: num
 export type MeQueryVariables = Exact<{ [key: string]: never; }>;
 
 
-export type MeQuery = { me: { id: string, email: string, displayName: string, avatarUrl?: string | null, plexLinked: boolean, restaurantMode: boolean } };
+export type MeQuery = { me: { id: string, email: string, displayName: string, avatarUrl?: string | null, plexLinked: boolean, plexSignedIn: boolean, plexUsername?: string | null, restaurantMode: boolean } };
 
 export type MyRoomQueryVariables = Exact<{ [key: string]: never; }>;
 
@@ -727,7 +750,7 @@ export type UpdateProfileMutationVariables = Exact<{
 }>;
 
 
-export type UpdateProfileMutation = { updateProfile: { id: string, email: string, displayName: string, avatarUrl?: string | null, plexLinked: boolean, restaurantMode: boolean } };
+export type UpdateProfileMutation = { updateProfile: { id: string, email: string, displayName: string, avatarUrl?: string | null, plexLinked: boolean, plexSignedIn: boolean, plexUsername?: string | null, restaurantMode: boolean } };
 
 export type CreateAvatarUploadMutationVariables = Exact<{
   contentType: Scalars['String']['input'];
@@ -746,12 +769,27 @@ export type ConfirmPlexLinkMutationVariables = Exact<{
 }>;
 
 
-export type ConfirmPlexLinkMutation = { confirmPlexLink: { id: string, email: string, displayName: string, avatarUrl?: string | null, plexLinked: boolean, restaurantMode: boolean } };
+export type ConfirmPlexLinkMutation = { confirmPlexLink: { id: string, email: string, displayName: string, avatarUrl?: string | null, plexLinked: boolean, plexSignedIn: boolean, plexUsername?: string | null, restaurantMode: boolean } };
 
 export type UnlinkPlexMutationVariables = Exact<{ [key: string]: never; }>;
 
 
-export type UnlinkPlexMutation = { unlinkPlex: { id: string, email: string, displayName: string, avatarUrl?: string | null, plexLinked: boolean, restaurantMode: boolean } };
+export type UnlinkPlexMutation = { unlinkPlex: { id: string, email: string, displayName: string, avatarUrl?: string | null, plexLinked: boolean, plexSignedIn: boolean, plexUsername?: string | null, restaurantMode: boolean } };
+
+export type StartPlexSignInMutationVariables = Exact<{ [key: string]: never; }>;
+
+
+export type StartPlexSignInMutation = { startPlexSignIn: { authUrl: string } };
+
+export type PlexSignInStatusQueryVariables = Exact<{ [key: string]: never; }>;
+
+
+export type PlexSignInStatusQuery = { plexSignInStatus: PlexSignInState };
+
+export type DisconnectPlexMutationVariables = Exact<{ [key: string]: never; }>;
+
+
+export type DisconnectPlexMutation = { disconnectPlex: { id: string, email: string, displayName: string, avatarUrl?: string | null, plexLinked: boolean, plexSignedIn: boolean, plexUsername?: string | null, restaurantMode: boolean } };
 
 export type RequestOnPlexMutationVariables = Exact<{
   movieId: Scalars['Int']['input'];
@@ -817,6 +855,8 @@ export const ProfileFieldsFragmentDoc = new TypedDocumentString(`
   displayName
   avatarUrl
   plexLinked
+  plexSignedIn
+  plexUsername
   restaurantMode
 }
     `, {"fragmentName":"ProfileFields"}) as unknown as TypedDocumentString<ProfileFieldsFragment, unknown>;
@@ -1033,6 +1073,8 @@ export const MeDocument = new TypedDocumentString(`
   displayName
   avatarUrl
   plexLinked
+  plexSignedIn
+  plexUsername
   restaurantMode
 }`) as unknown as TypedDocumentString<MeQuery, MeQueryVariables>;
 export const MyRoomDocument = new TypedDocumentString(`
@@ -1689,6 +1731,8 @@ export const UpdateProfileDocument = new TypedDocumentString(`
   displayName
   avatarUrl
   plexLinked
+  plexSignedIn
+  plexUsername
   restaurantMode
 }`) as unknown as TypedDocumentString<UpdateProfileMutation, UpdateProfileMutationVariables>;
 export const CreateAvatarUploadDocument = new TypedDocumentString(`
@@ -1719,6 +1763,8 @@ export const ConfirmPlexLinkDocument = new TypedDocumentString(`
   displayName
   avatarUrl
   plexLinked
+  plexSignedIn
+  plexUsername
   restaurantMode
 }`) as unknown as TypedDocumentString<ConfirmPlexLinkMutation, ConfirmPlexLinkMutationVariables>;
 export const UnlinkPlexDocument = new TypedDocumentString(`
@@ -1733,8 +1779,38 @@ export const UnlinkPlexDocument = new TypedDocumentString(`
   displayName
   avatarUrl
   plexLinked
+  plexSignedIn
+  plexUsername
   restaurantMode
 }`) as unknown as TypedDocumentString<UnlinkPlexMutation, UnlinkPlexMutationVariables>;
+export const StartPlexSignInDocument = new TypedDocumentString(`
+    mutation StartPlexSignIn {
+  startPlexSignIn {
+    authUrl
+  }
+}
+    `) as unknown as TypedDocumentString<StartPlexSignInMutation, StartPlexSignInMutationVariables>;
+export const PlexSignInStatusDocument = new TypedDocumentString(`
+    query PlexSignInStatus {
+  plexSignInStatus
+}
+    `) as unknown as TypedDocumentString<PlexSignInStatusQuery, PlexSignInStatusQueryVariables>;
+export const DisconnectPlexDocument = new TypedDocumentString(`
+    mutation DisconnectPlex {
+  disconnectPlex {
+    ...ProfileFields
+  }
+}
+    fragment ProfileFields on Profile {
+  id
+  email
+  displayName
+  avatarUrl
+  plexLinked
+  plexSignedIn
+  plexUsername
+  restaurantMode
+}`) as unknown as TypedDocumentString<DisconnectPlexMutation, DisconnectPlexMutationVariables>;
 export const RequestOnPlexDocument = new TypedDocumentString(`
     mutation RequestOnPlex($movieId: Int!, $mediaType: MediaType, $seasons: [Int!]) {
   requestOnPlex(movieId: $movieId, mediaType: $mediaType, seasons: $seasons) {

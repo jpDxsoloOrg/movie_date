@@ -28,6 +28,9 @@ import { startPlexLink } from "./handlers/startPlexLink.js";
 import { confirmPlexLink } from "./handlers/confirmPlexLink.js";
 import { unlinkPlex } from "./handlers/unlinkPlex.js";
 import { requestOnPlex } from "./handlers/requestOnPlex.js";
+import { startPlexSignIn } from "./handlers/startPlexSignIn.js";
+import { plexSignInStatus } from "./handlers/plexSignInStatus.js";
+import { disconnectPlex } from "./handlers/disconnectPlex.js";
 import { publishRoomEvent } from "./handlers/publishRoomEvent.js";
 import { revokeRoomSubscriptions } from "./handlers/revokeRoomSubscriptions.js";
 import { onRoomEvent } from "./handlers/onRoomEvent.js";
@@ -60,6 +63,7 @@ const handlers: HandlerTable = {
   matches,
   swipeHistory,
   pendingMatch,
+  plexSignInStatus,
   swipe,
   undoSwipe,
   updateFilters,
@@ -72,6 +76,8 @@ const handlers: HandlerTable = {
   startPlexLink,
   confirmPlexLink,
   unlinkPlex,
+  startPlexSignIn,
+  disconnectPlex,
   requestOnPlex,
   clearMatch,
   clearHistory,

@@ -66,6 +66,10 @@ type Profile {
   displayName: String!
   avatarUrl: String
   plexLinked: Boolean!
+  "Signed in with Plex and has access to the owner's server. Separate from plexLinked, which is Plex Request."
+  plexSignedIn: Boolean!
+  "The Plex account's username while plexSignedIn. The Plex token itself never leaves the backend."
+  plexUsername: String
   "Restaurant mode is switched on for this account. Off unless the owner sets it on the profile row."
   restaurantMode: Boolean!
 }
@@ -278,6 +282,20 @@ type PlexLinkStart {
   sent: Boolean!
 }
 
+type PlexSignIn {
+  "Where the person approves this sign-in on plex.tv. Then poll plexSignInStatus."
+  authUrl: String!
+}
+
+enum PlexSignInState {
+  "Nothing under way: never started, expired, or refused. Start again."
+  NONE
+  "Waiting for the person to approve on plex.tv."
+  PENDING
+  "Approved and checked against the owner's server. Profile.plexSignedIn is now true."
+  SIGNED_IN
+}
+
 type AvatarUpload {
   "POST target for the browser's multipart upload."
   url: String!
@@ -340,6 +358,8 @@ type Query {
   ): HistoryPage!
   "The current round's earliest uncleared match made since the caller joined, for clients that were offline when it happened."
   pendingMatch(mediaType: MediaType = MOVIE): Match
+  "Polled after startPlexSignIn. Finishes the sign-in once plex.tv has approved it, and refuses an account without access to the owner's server."
+  plexSignInStatus: PlexSignInState!
 }
 
 type Mutation {
@@ -365,6 +385,10 @@ type Mutation {
   startPlexLink: PlexLinkStart!
   confirmPlexLink(code: String!): Profile!
   unlinkPlex: Profile!
+  "Starts Sign in with Plex with a new PIN. Replaces any sign-in still under way."
+  startPlexSignIn: PlexSignIn!
+  "Forgets the Plex sign-in and its token. Leaves the Plex Request link alone."
+  disconnectPlex: Profile!
   "Acts only as the caller's linked account. A duplicate comes back as REQUESTED. seasons is for shows, and null means all of them."
   requestOnPlex(movieId: Int!, mediaType: MediaType = MOVIE, seasons: [Int!]): PlexStatus!
 

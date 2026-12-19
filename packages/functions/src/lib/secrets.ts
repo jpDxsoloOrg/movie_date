@@ -3,6 +3,7 @@ import { GetParameterCommand, SSMClient } from "@aws-sdk/client-ssm";
 let client: SSMClient | undefined;
 let tmdbKey: Promise<string> | undefined;
 let rapidApiKey: Promise<string | null> | undefined;
+let plexServerId: Promise<string> | undefined;
 
 async function readParameter(envName: string): Promise<string> {
   const name = process.env[envName];
@@ -21,6 +22,15 @@ export function getTmdbKey(): Promise<string> {
     throw error;
   });
   return tmdbKey;
+}
+
+/** The owner's Plex server's machine identifier: the only server Sign in with Plex accepts. */
+export function getPlexServerId(): Promise<string> {
+  plexServerId ??= readParameter("PLEX_SERVER_ID_PARAM").catch((error: unknown) => {
+    plexServerId = undefined;
+    throw error;
+  });
+  return plexServerId;
 }
 
 /** Null when the key can't be read: Where to Watch then falls back to TMDB rather than failing. */

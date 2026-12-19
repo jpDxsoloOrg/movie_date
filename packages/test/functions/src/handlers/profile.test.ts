@@ -60,6 +60,8 @@ describe("me", () => {
       displayName: "ann",
       avatarUrl: null,
       plexLinked: false,
+      plexSignedIn: false,
+      plexUsername: null,
       restaurantMode: false,
     });
     const profile = table.row("USER#sub-ann", "PROFILE");
